@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discord Database - Advanced Form</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .form-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .template-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .template-btn:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+        }
+
+        .template-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        button.submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button.submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button.submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .quick-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .required {
+            color: #e74c3c;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #667eea;
+            color: white;
+            border-radius: 5px;
+            font-size: 11px;
+            margin-left: 8px;
+        }
+
+        @media (max-width: 900px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+
+            .row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Discord Database</h1>
+        <p>Advanced form with templates and quick actions</p>
+    </div>
+
+    <div class="main-container">
+        <div class="form-container">
+            <h2 style="margin-bottom: 20px; color: #333;">Submit New Entry</h2>
+
+            <form id="dataForm">
+                <div class="form-group">
+                    <label for="location">Location <span class="required">*</span></label>
+                    <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        placeholder="e.g., Server A, Sensor 1, Database"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="data">Data <span class="required">*</span></label>
+                    <textarea
+                        id="data"
+                        name="data"
+                        placeholder="e.g., Temperature: 72°F, CPU Usage: 45%"
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label for="source">Source</label>
+                        <input
+                            type="text"
+                            id="source"
+                            name="source"
+                            placeholder="e.g., sensor-1"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="priority">Priority</label>
+                        <select id="priority" name="priority">
+                            <option value="">None</option>
+                            <option value="low">Low</option>
+                            <option value="normal">Normal</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <input
+                        type="text"
+                        id="category"
+                        name="category"
+                        placeholder="e.g., performance, security, backup"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="tags">Tags (comma-separated)</label>
+                    <input
+                        type="text"
+                        id="tags"
+                        name="tags"
+                        placeholder="e.g., temperature, monitoring, alert"
+                    >
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    📤 Submit to Database
+                </button>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px; color: #666;">Submitting...</p>
+            </div>
+
+            <div class="message" id="message"></div>
+        </div>
+
+        <div class="sidebar">
+            <div class="card">
+                <h3>📋 Quick Templates</h3>
+                <button class="template-btn" data-template="server">
+                    🖥️ Server Status
+                </button>
+                <button class="template-btn" data-template="alert">
+                    🚨 System Alert
+                </button>
+                <button class="template-btn" data-template="performance">
+                    📈 Performance Metrics
+                </button>
+                <button class="template-btn" data-template="backup">
+                    💾 Backup Status
+                </button>
+                <button class="template-btn" data-template="deployment">
+                    🚀 Deployment Log
+                </button>
+            </div>
+
+            <div class="card">
+                <h3>📊 Quick Stats</h3>
+                <div class="quick-stats">
+                    <div class="stat">
+                        <div class="stat-value" id="totalEntries">-</div>
+                        <div class="stat-label">Total Entries</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="todayEntries">-</div>
+                        <div class="stat-label">Today</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>💡 Tips</h3>
+                <ul style="font-size: 13px; color: #666; padding-left: 20px;">
+                    <li style="margin-bottom: 8px;">Use templates for quick entry</li>
+                    <li style="margin-bottom: 8px;">Add tags for easy filtering</li>
+                    <li style="margin-bottom: 8px;">Set priority for important alerts</li>
+                    <li>View all entries in Discord</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration - UPDATE THIS WITH YOUR WEBHOOK URL
+        const WEBHOOK_URL = 'YOUR_WEBHOOK_URL_HERE';
+
+        // Templates
+        const templates = {
+            server: {
+                location: 'Server A',
+                data: 'CPU: 45%, Memory: 62%, Disk: 78%',
+                source: 'monitoring',
+                priority: 'normal',
+                category: 'performance',
+                tags: 'server, metrics, health'
+            },
+            alert: {
+                location: 'System',
+                data: 'High CPU usage detected: 95%',
+                source: 'alerting',
+                priority: 'critical',
+                category: 'alert',
+                tags: 'alert, critical, cpu'
+            },
+            performance: {
+                location: 'API Gateway',
+                data: 'Response time: 125ms, Throughput: 1000 req/s',
+                source: 'monitoring',
+                priority: 'normal',
+                category: 'performance',
+                tags: 'api, performance, metrics'
+            },
+            backup: {
+                location: 'Database',
+                data: 'Daily backup completed: 2.3GB in 45s',
+                source: 'backup-service',
+                priority: 'normal',
+                category: 'backup',
+                tags: 'backup, database, success'
+            },
+            deployment: {
+                location: 'Production',
+                data: 'Deployed v2.3.1 - All services healthy',
+                source: 'deploy-bot',
+                priority: 'high',
+                category: 'deployment',
+                tags: 'deployment, production, release'
+            }
+        };
+
+        const form = document.getElementById('dataForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const loading = document.getElementById('loading');
+        const message = document.getElementById('message');
+        const templateBtns = document.querySelectorAll('.template-btn');
+
+        // Template button handlers
+        templateBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const template = templates[btn.dataset.template];
+
+                // Remove active class from all buttons
+                templateBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                // Fill form with template data
+                document.getElementById('location').value = template.location;
+                document.getElementById('data').value = template.data;
+                document.getElementById('source').value = template.source;
+                document.getElementById('priority').value = template.priority;
+                document.getElementById('category').value = template.category;
+                document.getElementById('tags').value = template.tags;
+
+                // Highlight the form
+                document.querySelector('.form-container').style.animation = 'none';
+                setTimeout(() => {
+                    document.querySelector('.form-container').style.animation = 'highlight 0.5s ease';
+                }, 10);
+            });
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (WEBHOOK_URL === 'YOUR_WEBHOOK_URL_HERE') {
+                showMessage('error', '⚠️ Please configure the webhook URL in the form code');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            loading.style.display = 'block';
+            message.style.display = 'none';
+
+            const formData = new FormData(form);
+            const tags = formData.get('tags');
+            const metadata = {
+                source: formData.get('source') || undefined,
+                priority: formData.get('priority') || undefined,
+                category: formData.get('category') || undefined,
+                tags: tags ? tags.split(',').map(t => t.trim()).filter(t => t) : undefined
+            };
+
+            Object.keys(metadata).forEach(key => {
+                if (metadata[key] === undefined) delete metadata[key];
+            });
+
+            const payload = {
+                location: formData.get('location'),
+                data: formData.get('data'),
+                metadata: Object.keys(metadata).length > 0 ? metadata : undefined
+            };
+
+            try {
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showMessage('success', `✅ Success! Entry added. Total entries: ${result.entryCount}`);
+                    updateStats(result.entryCount);
+                    form.reset();
+                    templateBtns.forEach(b => b.classList.remove('active'));
+                } else {
+                    showMessage('error', `❌ Failed: ${result.message || 'Unknown error'}`);
+                }
+            } catch (error) {
+                showMessage('error', `❌ Error: ${error.message}`);
+            } finally {
+                submitBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        });
+
+        function showMessage(type, text) {
+            message.className = `message ${type}`;
+            message.textContent = text;
+            message.style.display = 'block';
+
+            if (type === 'success') {
+                setTimeout(() => {
+                    message.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        function updateStats(total) {
+            document.getElementById('totalEntries').textContent = total;
+
+            // Simulate today's entries (in real app, fetch from API)
+            const today = parseInt(document.getElementById('todayEntries').textContent) || 0;
+            document.getElementById('todayEntries').textContent = today + 1;
+        }
+
+        // Check configuration on load
+        window.addEventListener('load', () => {
+            if (WEBHOOK_URL === 'YOUR_WEBHOOK_URL_HERE') {
+                showMessage('error', '⚠️ Please configure WEBHOOK_URL in the form code');
+            }
+        });
+    </script>
+
+    <style>
+        @keyframes highlight {
+            0%, 100% { box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+            50% { box-shadow: 0 20px 60px rgba(102, 126, 234, 0.5); }
+        }
+    </style>
+</body>
+</html>

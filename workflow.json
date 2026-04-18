@@ -1,0 +1,213 @@
+{
+  "name": "Discord Database (Stacked Messages)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "discord-db-add",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook - Receive Data",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [250, 300],
+      "webhookId": "discord-db-add"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "channelId": {
+          "__rl": true,
+          "value": "1316334422777270356",
+          "mode": "name"
+        },
+        "limit": 1,
+        "options": {}
+      },
+      "id": "get-previous-message",
+      "name": "Discord - Get Previous Message",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 1,
+      "position": [470, 300],
+      "credentials": {
+        "discordApi": {
+          "id": "REPLACE_WITH_YOUR_DISCORD_CREDENTIAL_ID",
+          "name": "Discord Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "// Get webhook data (new entry)\nconst newEntry = {\n  id: Date.now().toString(), // Unique ID based on timestamp\n  location: $input.item.json.body.location,\n  data: $input.item.json.body.data,\n  timestamp: new Date().toISOString(),\n  metadata: $input.item.json.body.metadata || {}\n};\n\n// Get existing data from previous Discord message\nlet existingData = [];\nlet previousMessageId = null;\n\n// Try to get the previous message from Discord node\nconst discordNode = $('Discord - Get Previous Message');\n\nif (discordNode && discordNode.first()) {\n  const previousMessage = discordNode.first().json;\n  previousMessageId = previousMessage.id;\n  \n  if (previousMessage.embeds && previousMessage.embeds.length > 0) {\n    const embed = previousMessage.embeds[0];\n    \n    // Parse data from embed field called '_data'\n    if (embed.fields) {\n      const dataField = embed.fields.find(f => f.name === '_data');\n      \n      if (dataField && dataField.value) {\n        try {\n          existingData = JSON.parse(dataField.value);\n        } catch (e) {\n          console.error('Failed to parse existing data:', e);\n          existingData = [];\n        }\n      }\n    }\n  }\n}\n\n// Merge: existing data + new entry\nconst allData = [...existingData, newEntry];\n\n// Create formatted Discord embed\nconst embed = {\n  title: `📊 Database Entries (${allData.length})`,\n  color: 523547, // Green color\n  fields: [\n    {\n      name: 'Latest Entry',\n      value: `**Location**: ${newEntry.location}\\n**Data**: ${newEntry.data}\\n**Time**: ${new Date(newEntry.timestamp).toLocaleString()}`,\n      inline: false\n    },\n    {\n      name: 'Recent History',\n      value: allData.slice(-5).reverse().map(entry => \n        `• ${entry.location}: ${entry.data}`\n      ).join('\\n'),\n      inline: false\n    },\n    {\n      name: '_data',\n      value: JSON.stringify(allData),\n      inline: false\n    }\n  ],\n  footer: {\n    text: `Last updated: ${new Date().toLocaleString()} | Total: ${allData.length} entries`\n  },\n  timestamp: new Date().toISOString()\n};\n\nreturn {\n  json: {\n    entryCount: allData.length,\n    latestEntry: newEntry,\n    allData: allData,\n    embed: embed,\n    previousMessageId: previousMessageId,\n    shouldDelete: previousMessageId !== null\n  }\n};"
+      },
+      "id": "merge-data",
+      "name": "Merge & Structure Data",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [690, 300]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "delete",
+        "channelId": {
+          "__rl": true,
+          "value": "1316334422777270356",
+          "mode": "name"
+        },
+        "messageId": "={{ $json.previousMessageId }}",
+        "options": {}
+      },
+      "id": "delete-old-message",
+      "name": "Discord - Delete Old Message",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 1,
+      "position": [910, 200],
+      "credentials": {
+        "discordApi": {
+          "id": "REPLACE_WITH_YOUR_DISCORD_CREDENTIAL_ID",
+          "name": "Discord Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "channelId": {
+          "__rl": true,
+          "value": "1316334422777270356",
+          "mode": "name"
+        },
+        "text": "",
+        "embeds": "={{ JSON.stringify([$json.embed]) }}",
+        "options": {}
+      },
+      "id": "send-new-message",
+      "name": "Discord - Send New Message",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 1,
+      "position": [1130, 300],
+      "credentials": {
+        "discordApi": {
+          "id": "REPLACE_WITH_YOUR_DISCORD_CREDENTIAL_ID",
+          "name": "Discord Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  success: true,\n  message: 'Data added successfully',\n  entryCount: $json.entryCount,\n  latestEntry: $json.latestEntry\n} }}"
+      },
+      "id": "respond-to-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1350, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.shouldDelete }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-should-delete",
+      "name": "Check if Should Delete",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [910, 400]
+    }
+  ],
+  "connections": {
+    "Webhook - Receive Data": {
+      "main": [
+        [
+          {
+            "node": "Discord - Get Previous Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discord - Get Previous Message": {
+      "main": [
+        [
+          {
+            "node": "Merge & Structure Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge & Structure Data": {
+      "main": [
+        [
+          {
+            "node": "Check if Should Delete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Should Delete": {
+      "main": [
+        [
+          {
+            "node": "Discord - Delete Old Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Discord - Send New Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discord - Delete Old Message": {
+      "main": [
+        [
+          {
+            "node": "Discord - Send New Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discord - Send New Message": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-03-21T20:00:00.000Z",
+  "versionId": "1"
+}
